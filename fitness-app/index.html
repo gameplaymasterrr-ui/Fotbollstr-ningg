@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+<title>Fotbollsträning</title>
+<meta name="theme-color" content="#0B0C0E" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Träning" />
+<meta name="mobile-web-app-capable" content="yes" />
+
+<style>
+  :root{
+    --bg: #0B0C0E;
+    --card: #1C1D1F;
+    --card-2: #232427;
+    --card-border: rgba(255,255,255,0.06);
+    --text: #F5F5F7;
+    --text-dim: #9A9AA2;
+    --text-faint: #5F5F66;
+
+    --ring-strength: #FF3B30;
+    --ring-speed: #34C759;
+    --ring-recovery: #0AAFFF;
+
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);}
+  body{
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  #root{min-height:100vh;}
+  button{font-family:inherit; border:none; background:none; color:inherit; cursor:pointer;}
+  ::selection{background: rgba(255,255,255,0.2);}
+  a{color:inherit; text-decoration:none;}
+
+  ::-webkit-scrollbar{width:8px; height:8px;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12); border-radius:8px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes sheetUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+
+  button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #ffffff66; outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* ============================================================
+   DATA: two programs, derived from the two uploaded schedules
+   ============================================================ */
+
+const PROGRAMS = {
+  pp1: {
+    id: "pp1",
+    name: "Elite Matchvecka",
+    subtitle: "Lag + Styrka + Explosivitet",
+    accent: "#FF3B30",
+    bg2: "#15161A",
+    icon: "flame",
+    days: [
+      {
+        key: "mon", label: "Måndag", title: "Lagträning + Återhämtningsisometri",
+        ring: "recovery",
+        duration: "~90 min",
+        purpose: ["Återhämtning", "Stärka senor", "Minska stelhet utan trötthet"],
+        blocks: [
+          { heading: "Lagpass", items: [
+            "Taktiska övningar",
+            "Bollinnehavsspel",
+            "Matchspel",
+            "Teknikträning",
+          ]},
+          { heading: "Återhämtning efter pass — Isometri", items: [
+            "Split squat hold — 3×30 sek/ben",
+            "Wall sit — 3×45 sek",
+            "Copenhagen plank — 3×20 sek",
+            "Calf raise hold — 3×30 sek",
+          ]},
+          { heading: "Rörlighet", items: ["Höfter", "Ljumske", "Vrister", "Baksida lår"] },
+          { heading: "Valfritt", items: ["Lätt core-pass"] },
+        ]
+      },
+      {
+        key: "tue", label: "Tisdag", title: "Tung underkropp + Plyometri",
+        ring: "strength",
+        duration: "~75 min",
+        purpose: ["Explosiv kraft", "Sprintstyrka", "Kraftutveckling"],
+        blocks: [
+          { heading: "Plyometri (gör först)", items: [
+            "Box jumps — 4×5",
+            "Broad jumps — 4×4",
+            "Bounds — 3×20 m",
+            "Single-leg hops — 3×5/sida",
+          ]},
+          { heading: "Underkroppsstyrka", items: [
+            "Knäböj eller marklyft (trap bar) — 5×5",
+            "Bulgarian split squat — 3×8",
+            "Rumänsk marklyft — 3×6",
+            "Nordic curls — 3×5",
+            "Gående utfall — 2×12",
+          ]},
+          { heading: "Core", items: [
+            "Hängande knälyft — 3×12",
+            "Pallof press — 3×10",
+          ]},
+        ]
+      },
+      {
+        key: "wed", label: "Onsdag", title: "Lagträning + Överkropp",
+        ring: "recovery",
+        duration: "~80 min",
+        purpose: ["Bibehålla överkroppsatletik", "Minimal belastning underkropp"],
+        blocks: [
+          { heading: "Lagpass", items: [
+            "Taktiskt spel",
+            "Smallsided games",
+            "Konditionsspel med boll",
+          ]},
+          { heading: "Gym (senare)", items: [] },
+          { heading: "Överkroppsstyrka", items: [
+            "Pull-ups — 4×6–8",
+            "Bänkpress — 4×6",
+            "Hantelrodd — 3×10",
+            "Axelpress — 3×8",
+            "Face pulls — 3×15",
+          ]},
+          { heading: "Core", items: [
+            "Dead bugs — 3×10",
+            "Sidoplanka — 3×30 sek",
+          ]},
+        ]
+      },
+      {
+        key: "thu", label: "Torsdag", title: "Snabbhet & Acceleration",
+        ring: "speed",
+        duration: "~70 min",
+        purpose: ["Förbättra första steget", "Maxhastighet", "Fotbollsspecifik rörlighet"],
+        blocks: [
+          { heading: "Sprintmekanik", items: ["A-skips", "B-skips", "Wall drills"] },
+          { heading: "Sprintarbete", items: [
+            "5×10 m acceleration",
+            "5×20 m sprint",
+            "4×30 m sprint",
+            "3× flygande sprint",
+          ]},
+          { heading: "Agility", items: [
+            "Konreaktionsövningar",
+            "Sidledsförflyttning",
+            "Riktningsförändring",
+          ]},
+          { heading: "Bollarbete", items: [
+            "Dribbling i hög fart",
+            "Avslut",
+            "Första touch",
+          ]},
+        ]
+      },
+      {
+        key: "fri", label: "Fredag", title: "Överkropp/Underkropp Atletisk Styrka",
+        ring: "strength",
+        duration: "~75 min",
+        purpose: ["Atleticism", "Helkroppskraft", "Skaderesiliens"],
+        blocks: [
+          { heading: "Explosiv styrka", items: [
+            "Push press — 4×4",
+            "Jump squats — 3×5",
+            "Medicinbollskast — 4×5",
+          ]},
+          { heading: "Atletisk styrka", items: [
+            "Frontböj — 3×5",
+            "Chin-ups — 3×8",
+            "Single-leg RDL — 3×8",
+            "Hantelpress på bänk — 3×8",
+          ]},
+          { heading: "Isometriskt avslut", items: [
+            "Split squat hold — 2×30 sek",
+            "Tibialis raises — 3×15",
+          ]},
+        ]
+      },
+      {
+        key: "sat", label: "Lördag", title: "Match / Högintensivt fotbollspass",
+        ring: "recovery",
+        duration: "Match eller ~60 min",
+        purpose: ["Matchfitness", "Fotbollsuthållighet", "Teknik under trötthet"],
+        blocks: [
+          { heading: "Alternativ A — Matchdag", items: ["Spela match"] },
+          { heading: "Alternativ B — Konditionspass (teknik)", items: [
+            "Passningar", "Avslut", "Dribbling", "1v1-arbete",
+          ]},
+          { heading: "Kondition", items: [
+            "15 sek sprint / 15 sek jogg × 15",
+            "Upprepad sprintförmåga",
+            "Smallsided game-kondition",
+          ]},
+        ]
+      },
+      {
+        key: "sun", label: "Söndag", title: "Full återhämtning",
+        ring: "recovery",
+        duration: "~50 min",
+        purpose: ["Återhämtning nervsystem", "Ledhälsa", "Förbereda måndag"],
+        blocks: [
+          { heading: "Återhämtningspass", items: [
+            "Lätt cykling/jogg — 20 min",
+            "Rörlighetsflöde — 30 min",
+            "Foam rolling",
+            "Stretching",
+          ]},
+          { heading: "Lätt senarbete", items: [
+            "Copenhagen plank",
+            "Calf-isometri",
+            "Tibialis raises",
+          ]},
+          { heading: "Valfritt", items: ["Bastu", "Pool", "Massage gun"] },
+        ]
+      },
+    ]
+  },
+
+  pp2: {
+    id: "pp2",
+    name: "Fotbollsutveckling",
+    subtitle: "Snabbhet + Styrka + Teknik",
+    accent: "#6E8F6B",
+    bg2: "#181A16",
+    icon: "leaf",
+    days: [
+      {
+        key: "mon", label: "Måndag", title: "Snabbhet + Plyometri + Teknik",
+        ring: "speed",
+        duration: "~80 min",
+        purpose: ["Förbättra första steget", "Maxhastighet", "Teknisk kvalitet"],
+        blocks: [
+          { heading: "Uppvärmning", items: [
+            "Dynamisk rörlighet (10 min)",
+            "A-skips",
+            "High knees",
+            "Leg swings",
+          ]},
+          { heading: "Teknikpass (30–45 min)", items: [
+            "Första touch-arbete",
+            "Vägg-passningar",
+            "Dribblingsövningar",
+            "Avslut",
+          ]},
+          { heading: "Sprintträning", items: [
+            "4×10 m sprint",
+            "4×20 m sprint",
+            "4×30 m sprint",
+            "Vila 2–3 min mellan set",
+          ]},
+          { heading: "Plyometri", items: [
+            "Box jumps — 4×4",
+            "Broad jumps — 4×4",
+            "Bounds — 3×20 m",
+            "Single-leg hops — 3×5/ben",
+          ]},
+        ]
+      },
+      {
+        key: "tue", label: "Tisdag", title: "Underkroppsstyrka + Isometri",
+        ring: "strength",
+        duration: "~70 min",
+        purpose: ["Bygga styrka", "Senhälsa", "Core-stabilitet"],
+        blocks: [
+          { heading: "Styrka", items: [
+            "Marklyft (trap bar) — 4×4",
+            "Frontböj — 4×5",
+            "Bulgarian split squat — 3×6",
+            "Nordic hamstring curl — 3×5",
+            "Stående tåhävning — 3×10",
+          ]},
+          { heading: "Isometri", items: [
+            "Split squat hold — 3×30–45 sek",
+            "Copenhagen plank — 3×20–30 sek",
+            "Calf raise hold — 3×30 sek",
+          ]},
+          { heading: "Core", items: [
+            "Hängande benlyft — 3×12",
+            "Pallof press — 3×10",
+          ]},
+        ]
+      },
+      {
+        key: "wed", label: "Onsdag", title: "Fotbollsspecifik dag",
+        ring: "recovery",
+        duration: "~90 min",
+        purpose: ["Högsta fotbollskvalitetsdagen", "Teknik under tempo"],
+        blocks: [
+          { heading: "Teknikträning (45–60 min)", items: [
+            "Första touch",
+            "Passningar",
+            "Svagare fot",
+            "Dribbling i hög fart",
+            "Avslut",
+          ]},
+          { heading: "Agility & riktningsförändring", items: [
+            "5-10-5 shuttle runs",
+            "Konreaktionsövningar",
+            "Quick-feet drills",
+          ]},
+          { heading: "Kondition med boll", items: [
+            "Dribbling-intervaller",
+            "Smallsided games (om möjligt)",
+          ]},
+        ]
+      },
+      {
+        key: "thu", label: "Torsdag", title: "Överkroppsstyrka + Kraft",
+        ring: "strength",
+        duration: "~65 min",
+        purpose: ["Överkroppskraft", "Explosivitet", "Core-kontroll"],
+        blocks: [
+          { heading: "Explosivt arbete", items: [
+            "Medicinbollskast — 4×5",
+            "Plyometriska armhävningar — 3×5",
+          ]},
+          { heading: "Styrka", items: [
+            "Pull-ups — 4×6–8",
+            "Bänkpress — 4×6",
+            "Hantelrodd — 3×10",
+            "Axelpress (overhead) — 3×8",
+            "Face pulls — 3×15",
+          ]},
+          { heading: "Core", items: [
+            "Sidoplanka — 3×30 sek",
+            "Dead bugs — 3×10",
+          ]},
+        ]
+      },
+      {
+        key: "fri", label: "Fredag", title: "Maxhastighet + Avslut",
+        ring: "speed",
+        duration: "~70 min",
+        purpose: ["Maximal löphastighet", "Avslutsprecision"],
+        blocks: [
+          { heading: "Sprintträning", items: [
+            "5×10 m",
+            "5×20 m",
+            "4×40 m",
+            "3 flygande sprinter (20 m uppladdning + 20 m maxfart)",
+          ]},
+          { heading: "Fotbollsarbete", items: [
+            "Avslutsövningar mot mål",
+            "Första touch under press mot försvarare",
+            "Dribbling i hög fart genom koner",
+          ]},
+          { heading: "Isometri", items: [
+            "Split squat hold — 2×30 sek",
+            "Calf raise hold — 3×30 sek",
+          ]},
+        ]
+      },
+      {
+        key: "sat", label: "Lördag", title: "Matchsimulering / Högintensiv fotboll",
+        ring: "recovery",
+        duration: "Match eller ~75 min",
+        purpose: ["Replikera matchkrav"],
+        blocks: [
+          { heading: "Teknikarbete", items: [
+            "Passningar", "Dribbling", "Avslut", "1v1-moves",
+          ]},
+          { heading: "Fotbollskondition", items: [
+            "10×30 m sprint",
+            "30 sek vila mellan set",
+          ]},
+          { heading: "Valfritt", items: ["Smallsided games", "Matchspel"] },
+        ]
+      },
+      {
+        key: "sun", label: "Söndag", title: "Återhämtningsdag",
+        ring: "recovery",
+        duration: "~50 min",
+        purpose: ["Aktiv återhämtning", "Skadeförebyggande"],
+        blocks: [
+          { heading: "Återhämtningspass", items: [
+            "20–30 min lätt cykling eller promenad",
+            "Helkroppsrörlighet",
+            "Foam rolling",
+            "Stretching",
+          ]},
+          { heading: "Lätt skadeförebyggande", items: [
+            "Copenhagen planks — 2×20 sek",
+            "Tibialis raises — 2×15",
+            "Calf isometric holds — 2×30 sek",
+          ]},
+        ]
+      },
+    ]
+  }
+};
+
+const DAY_ORDER = ["mon","tue","wed","thu","fri","sat","sun"];
+const TODAY_KEY = DAY_ORDER[(new Date().getDay() + 6) % 7]; // mon=0..sun=6
+
+const SHORT_DATE_FMT = new Intl.DateTimeFormat("sv-SE", { weekday: "short", day: "numeric", month: "short" });
+
+// Returns the next `count` calendar days after today (not including today),
+// each as { dayKey, date, dateLabel } so "upcoming" always follows the real calendar
+// rather than just the next entries in mon..sun order.
+function getUpcomingCalendarDays(count){
+  const result = [];
+  const base = new Date();
+  for(let i = 1; result.length < count && i <= 14; i++){
+    const d = new Date(base);
+    d.setDate(d.getDate() + i);
+    const dayKey = DAY_ORDER[(d.getDay() + 6) % 7];
+    result.push({
+      dayKey,
+      date: d,
+      dateLabel: SHORT_DATE_FMT.format(d),
+    });
+  }
+  return result;
+}
+
+const RING_META = {
+  strength: { color: "var(--ring-strength)", label: "Styrka" },
+  speed:    { color: "var(--ring-speed)",    label: "Snabbhet" },
+  recovery: { color: "var(--ring-recovery)", label: "Återhämtning" },
+};
+
+
+/* ============================================================
+   STORAGE — local only, per device, namespaced by program
+   ============================================================ */
+
+const STORE_KEY = "fitness_app_completed_v1";
+
+function loadCompleted(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  }catch(e){ return {}; }
+}
+function saveCompleted(data){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(data)); }catch(e){}
+}
+
+function weekKeyFor(date){
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+  const dayNum = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - dayNum + 3);
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(),0,4));
+  const week = 1 + Math.round(((d - firstThursday) / 86400000 - 3 + ((firstThursday.getUTCDay()+6)%7)) / 7);
+  return `${d.getUTCFullYear()}-W${String(week).padStart(2,"0")}`;
+}
+
+/* ============================================================
+   APP STATE
+   ============================================================ */
+
+const state = {
+  programId: localStorage.getItem("fitness_app_program") || "pp1",
+  view: "today", // today | schedule | history | day
+  activeDayKey: TODAY_KEY,
+  completed: loadCompleted(),
+};
+
+function setProgramId(id){
+  state.programId = id;
+  localStorage.setItem("fitness_app_program", id);
+}
+
+function currentProgram(){ return PROGRAMS[state.programId]; }
+
+function isDayDone(progId, dayKey, date = new Date()){
+  const wk = weekKeyFor(date);
+  return !!(state.completed[progId] && state.completed[progId][wk] && state.completed[progId][wk][dayKey]);
+}
+
+function toggleDayDone(progId, dayKey, date = new Date()){
+  const wk = weekKeyFor(date);
+  if(!state.completed[progId]) state.completed[progId] = {};
+  if(!state.completed[progId][wk]) state.completed[progId][wk] = {};
+  const wasDone = !!state.completed[progId][wk][dayKey];
+  state.completed[progId][wk][dayKey] = !wasDone;
+  saveCompleted(state.completed);
+  if(!wasDone) showToast("Pass markerat som klart 💪");
+}
+
+function weekProgress(progId, date = new Date()){
+  const wk = weekKeyFor(date);
+  const weekData = (state.completed[progId] && state.completed[progId][wk]) || {};
+  const prog = PROGRAMS[progId];
+  const totals = { strength:0, speed:0, recovery:0 };
+  const done = { strength:0, speed:0, recovery:0 };
+  prog.days.forEach(d => {
+    totals[d.ring] += 1;
+    if(weekData[d.key]) done[d.ring] += 1;
+  });
+  return {
+    strength: totals.strength ? done.strength/totals.strength : 0,
+    speed: totals.speed ? done.speed/totals.speed : 0,
+    recovery: totals.recovery ? done.recovery/totals.recovery : 0,
+    doneCount: Object.values(weekData).filter(Boolean).length,
+    totalCount: prog.days.length,
+  };
+}
+
+/* ============================================================
+   SMALL DOM HELPERS
+   ============================================================ */
+
+function h(tag, attrs = {}, children = []){
+  const el = document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs)){
+    if(k === "style" && typeof v === "object"){
+      Object.assign(el.style, v);
+    } else if(k.startsWith("on") && typeof v === "function"){
+      el.addEventListener(k.slice(2).toLowerCase(), v);
+    } else if(k === "html"){
+      el.innerHTML = v;
+    } else if(k === "className"){
+      el.className = v;
+    } else if(v !== false && v !== null && v !== undefined){
+      el.setAttribute(k, v);
+    }
+  }
+  (Array.isArray(children) ? children : [children]).forEach(c => {
+    if(c === null || c === undefined || c === false) return;
+    if(typeof c === "string" || typeof c === "number"){
+      el.appendChild(document.createTextNode(c));
+    } else {
+      el.appendChild(c);
+    }
+  });
+  return el;
+}
+
+/* ============================================================
+   ICONS (inline SVG strings)
+   ============================================================ */
+
+function iconSvg(name, size = 20, color = "currentColor", strokeWidth = 2){
+  const wrap = (inner) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+  switch(name){
+    case "chevron-left": return wrap(`<polyline points="15 18 9 12 15 6"/>`);
+    case "chevron-right": return wrap(`<polyline points="9 18 15 12 9 6"/>`);
+    case "check": return wrap(`<polyline points="20 6 9 17 4 12"/>`);
+    case "flame": return wrap(`<path d="M12 2c1 4-4 5-4 9a4 4 0 1 0 8 0c0-1-.5-2-1-3 1 0 3 1 3 4a6 6 0 1 1-12 0c0-5 4-6 6-10z"/>`);
+    case "leaf": return wrap(`<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 1.5 7-1 11-1.5 2.5-4 4-7 7z"/><path d="M2 21c0-3 1.85-5.36 5.08-6"/>`);
+    case "calendar": return wrap(`<rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/>`);
+    case "trophy": return wrap(`<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>`);
+    case "swap": return wrap(`<path d="M7 16V4M7 4 3 8M7 4l4 4M17 8v12M17 20l4-4M17 20l-4-4"/>`);
+    case "clock": return wrap(`<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>`);
+    case "target": return wrap(`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>`);
+    case "dumbbell": return wrap(`<path d="M6.5 6.5 17.5 17.5"/><path d="M4 9l1.5-1.5M20 15l-1.5 1.5"/><rect x="2" y="9" width="4" height="6" rx="1"/><rect x="18" y="9" width="4" height="6" rx="1"/>`);
+    default: return "";
+  }
+}
+
+function Icon(name, size, color, strokeWidth){
+  const span = h("span", { style: { display:"inline-flex", lineHeight:0 } });
+  span.innerHTML = iconSvg(name, size, color, strokeWidth);
+  return span;
+}
+
+/* ============================================================
+   ACTIVITY RINGS (the signature element)
+   ============================================================ */
+
+function activityRingsSvg(values, size = 160, strokeWidth = 14){
+  const rings = [
+    { key:"strength", color: "var(--ring-strength)", r: size/2 - strokeWidth*0.5 },
+    { key:"speed",    color: "var(--ring-speed)",    r: size/2 - strokeWidth*1.7 },
+    { key:"recovery", color: "var(--ring-recovery)", r: size/2 - strokeWidth*2.9 },
+  ];
+  let inner = "";
+  rings.forEach(ring => {
+    const circumference = 2 * Math.PI * ring.r;
+    const v = Math.max(0, Math.min(1, values[ring.key] || 0));
+    const dash = circumference * v;
+    inner += `<circle cx="${size/2}" cy="${size/2}" r="${ring.r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="${strokeWidth}"/>`;
+    inner += `<circle cx="${size/2}" cy="${size/2}" r="${ring.r}" fill="none" stroke="${ring.color}" stroke-width="${strokeWidth}" stroke-dasharray="${dash} ${circumference-dash}" stroke-linecap="round" style="transition: stroke-dasharray 0.6s cubic-bezier(.4,0,.2,1)"/>`;
+  });
+  const svg = h("div");
+  svg.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">${inner}</svg>`;
+  return svg.firstChild;
+}
+
+function miniRing(progress, color, size = 44, strokeWidth = 5, centerEl = null){
+  const r = size/2 - strokeWidth;
+  const circumference = 2*Math.PI*r;
+  const dash = circumference * Math.max(0, Math.min(1,progress));
+  const wrap = h("div", { style: { position:"relative", width:size+"px", height:size+"px", flexShrink:"0" } });
+  const svgWrap = h("div");
+  svgWrap.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="${strokeWidth}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-dasharray="${dash} ${circumference-dash}" stroke-linecap="round" style="transition: stroke-dasharray 0.5s ease"/>
+  </svg>`;
+  wrap.appendChild(svgWrap.firstChild);
+  const center = h("div", { style:{ position:"absolute", inset:"0", display:"flex", alignItems:"center", justifyContent:"center" } }, centerEl ? [centerEl] : []);
+  wrap.appendChild(center);
+  return wrap;
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+
+let toastTimeout = null;
+function showToast(text){
+  const existing = document.getElementById("toast");
+  if(existing) existing.remove();
+  const accent = currentProgram().accent;
+  const toast = h("div", {
+    id: "toast",
+    style: {
+      position:"fixed", bottom:"calc(84px + var(--safe-bottom))", left:"50%", transform:"translateX(-50%)",
+      background:"rgba(28,29,31,0.95)", border:"1px solid rgba(255,255,255,0.1)",
+      borderRadius:"14px", padding:"10px 18px", fontSize:"14px", fontWeight:"600",
+      boxShadow:"0 8px 24px rgba(0,0,0,0.4)", zIndex:"50", display:"flex", alignItems:"center", gap:"8px",
+      backdropFilter:"blur(20px)", animation:"toastIn 0.25s ease",
+    }
+  }, [
+    h("span", { style:{ color: accent, display:"inline-flex" } }, [Icon("check", 16)]),
+    text,
+  ]);
+  document.body.appendChild(toast);
+  toastTimeout && clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.remove(), 1800);
+}
+
+
+/* ============================================================
+   SECTION HELPERS
+   ============================================================ */
+
+function sectionLabel(text){
+  return h("div", { style:{ fontSize:"13px", fontWeight:"700", color:"var(--text-dim)", textTransform:"uppercase", letterSpacing:"0.5px", margin:"4px 0 12px" } }, text);
+}
+
+function emptyCard(text){
+  return h("div", { style:{ background:"var(--card)", border:"1px solid var(--card-border)", borderRadius:"18px", padding:"24px", textAlign:"center", color:"var(--text-dim)", fontSize:"14px" } }, text);
+}
+
+function header(program, dateStr, onSwitchProgram){
+  return h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:"4px" } }, [
+    h("div", {}, [
+      h("div", { style:{ fontSize:"13px", color:"var(--text-dim)", fontWeight:"600", textTransform:"capitalize" } }, dateStr),
+      h("div", { style:{ fontSize:"26px", fontWeight:"800", marginTop:"2px" } }, program.name),
+    ]),
+    h("button", {
+      onclick: onSwitchProgram,
+      style:{ display:"flex", alignItems:"center", gap:"6px", background:"var(--card)", border:"1px solid var(--card-border)",
+        borderRadius:"14px", padding:"9px 13px", fontSize:"13px", fontWeight:"700", color:program.accent, flexShrink:"0" }
+    }, [Icon("swap", 15), " Byt"]),
+  ]);
+}
+
+/* ============================================================
+   TODAY VIEW
+   ============================================================ */
+
+function renderTodayView(){
+  const program = currentProgram();
+  const progress = weekProgress(state.programId);
+  const today = program.days.find(d => d.key === TODAY_KEY);
+  const done = isDayDone(state.programId, TODAY_KEY);
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("sv-SE", { weekday:"long", day:"numeric", month:"long" });
+
+  const root = h("div", { style:{ padding:"16px 20px 32px" } });
+  root.appendChild(header(program, dateStr, () => openProgramSwitch()));
+
+  const ringsWrap = h("div", { style:{ display:"flex", justifyContent:"center", margin:"20px 0 8px", position:"relative" } });
+  ringsWrap.appendChild(activityRingsSvg(progress, 190, 16));
+  ringsWrap.appendChild(h("div", { style:{ position:"absolute", inset:"0", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center" } }, [
+    h("div", { style:{ fontSize:"34px", fontWeight:"800", lineHeight:"1" } }, `${progress.doneCount}/${progress.totalCount}`),
+    h("div", { style:{ fontSize:"12px", color:"var(--text-dim)", fontWeight:"600", marginTop:"2px" } }, "pass denna vecka"),
+  ]));
+  root.appendChild(ringsWrap);
+
+  const legend = h("div", { style:{ display:"flex", justifyContent:"center", gap:"18px", marginBottom:"28px", flexWrap:"wrap" } });
+  Object.entries(RING_META).forEach(([key, meta]) => {
+    legend.appendChild(h("div", { style:{ display:"flex", alignItems:"center", gap:"6px", fontSize:"12px", color:"var(--text-dim)", fontWeight:"600" } }, [
+      h("span", { style:{ width:"9px", height:"9px", borderRadius:"99px", background:meta.color, display:"inline-block" } }),
+      meta.label,
+    ]));
+  });
+  root.appendChild(legend);
+
+  root.appendChild(sectionLabel("Dagens pass"));
+
+  if(today){
+    const card = h("div", {
+      onclick: () => openDay(today.key),
+      style:{
+        background:`linear-gradient(135deg, ${program.bg2}, var(--card))`,
+        border:"1px solid var(--card-border)", borderRadius:"22px", padding:"20px", cursor:"pointer", marginBottom:"16px",
+      }
+    });
+    const topRow = h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:"12px" } }, [
+      h("div", {}, [
+        h("div", { style:{ fontSize:"13px", fontWeight:"700", color: RING_META[today.ring].color, textTransform:"uppercase", letterSpacing:"0.5px", marginBottom:"6px" } }, today.label),
+        h("div", { style:{ fontSize:"21px", fontWeight:"800", lineHeight:"1.25" } }, today.title),
+      ]),
+      miniRing(done?1:0, RING_META[today.ring].color, 48, 5, done ? Icon("check", 20, RING_META[today.ring].color) : Icon("chevron-right", 18, "var(--text-dim)")),
+    ]);
+    card.appendChild(topRow);
+    card.appendChild(h("div", { style:{ display:"flex", gap:"14px", marginTop:"14px", color:"var(--text-dim)", fontSize:"13px", fontWeight:"600" } }, [
+      h("span", { style:{ display:"flex", alignItems:"center", gap:"5px" } }, [Icon("clock", 14), today.duration]),
+      h("span", { style:{ display:"flex", alignItems:"center", gap:"5px" } }, [Icon("target", 14), `${today.blocks.length} block`]),
+    ]));
+    root.appendChild(card);
+
+    const btn = h("button", {
+      onclick: () => { toggleDayDone(state.programId, today.key); render(); },
+      style:{
+        width:"100%", padding:"15px 0", borderRadius:"16px", fontWeight:"700", fontSize:"15px",
+        background: done ? "rgba(255,255,255,0.08)" : RING_META[today.ring].color,
+        color: done ? "var(--text)" : "#0B0C0E",
+        display:"flex", alignItems:"center", justifyContent:"center", gap:"8px", marginBottom:"28px",
+      }
+    }, [Icon("check", 18), done ? "Markerad som klar" : "Markera dagens pass som klart"]);
+    root.appendChild(btn);
+  } else {
+    root.appendChild(emptyCard("Inget pass schemalagt idag."));
+  }
+
+  root.appendChild(sectionLabel("Kommande dagar"));
+  const upcomingWrap = h("div", { style:{ display:"flex", flexDirection:"column", gap:"10px" } });
+  getUpcomingCalendarDays(3).forEach(({ dayKey, date, dateLabel }) => {
+    const d = program.days.find(x => x.key === dayKey);
+    const doneForDate = isDayDone(state.programId, dayKey, date);
+    const meta = RING_META[d.ring];
+    const row = h("div", {
+      onclick: () => openDay(dayKey, date),
+      style:{ display:"flex", alignItems:"center", gap:"14px", background:"var(--card)", border:"1px solid var(--card-border)", borderRadius:"16px", padding:"12px 16px", cursor:"pointer" }
+    }, [
+      miniRing(doneForDate?1:0, meta.color, 36, 4, doneForDate ? Icon("check", 14, meta.color) : null),
+      h("div", { style:{ flex:"1", minWidth:"0" } }, [
+        h("div", { style:{ fontSize:"11px", fontWeight:"700", color:"var(--text-dim)", textTransform:"uppercase", letterSpacing:"0.4px" } }, dateLabel),
+        h("div", { style:{ fontSize:"15px", fontWeight:"700", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" } }, d.title),
+      ]),
+      Icon("chevron-right", 16, "var(--text-faint)"),
+    ]);
+    upcomingWrap.appendChild(row);
+  });
+  root.appendChild(upcomingWrap);
+
+  return root;
+}
+
+/* ============================================================
+   SCHEDULE VIEW
+   ============================================================ */
+
+function renderScheduleView(){
+  const program = currentProgram();
+  const root = h("div", { style:{ padding:"16px 20px 32px" } });
+  root.appendChild(h("div", { style:{ fontSize:"26px", fontWeight:"800", marginBottom:"4px" } }, "Veckoschema"));
+  root.appendChild(h("div", { style:{ fontSize:"14px", color:"var(--text-dim)", marginBottom:"20px" } }, program.subtitle));
+
+  const list = h("div", { style:{ display:"flex", flexDirection:"column", gap:"12px" } });
+  program.days.forEach(day => {
+    const meta = RING_META[day.ring];
+    const done = isDayDone(state.programId, day.key);
+    const isToday = day.key === TODAY_KEY;
+    const row = h("div", {
+      onclick: () => openDay(day.key),
+      style:{
+        background: isToday ? `linear-gradient(135deg, ${program.bg2}, var(--card))` : "var(--card)",
+        border: isToday ? `1px solid ${program.accent}55` : "1px solid var(--card-border)",
+        borderRadius:"18px", padding:"16px", cursor:"pointer", display:"flex", alignItems:"center", gap:"14px",
+      }
+    }, [
+      miniRing(done?1:0, meta.color, 42, 5, done ? Icon("check", 16, meta.color) : h("span", { style:{ fontSize:"11px", fontWeight:"700", color:"var(--text-dim)" } }, day.label.slice(0,3))),
+      h("div", { style:{ flex:"1", minWidth:"0" } }, [
+        h("div", { style:{ display:"flex", alignItems:"center", gap:"8px" } }, [
+          h("span", { style:{ fontSize:"11px", fontWeight:"700", color:meta.color, textTransform:"uppercase", letterSpacing:"0.4px" } }, day.label),
+          isToday ? h("span", { style:{ fontSize:"10px", fontWeight:"700", color:program.accent, background:`${program.accent}1A`, padding:"2px 7px", borderRadius:"8px" } }, "IDAG") : null,
+        ]),
+        h("div", { style:{ fontSize:"15px", fontWeight:"700", marginTop:"2px" } }, day.title),
+        h("div", { style:{ fontSize:"12px", color:"var(--text-dim)", marginTop:"3px" } }, day.duration),
+      ]),
+      Icon("chevron-right", 16, "var(--text-faint)"),
+    ]);
+    list.appendChild(row);
+  });
+  root.appendChild(list);
+  return root;
+}
+
+/* ============================================================
+   DAY DETAIL VIEW
+   ============================================================ */
+
+function exerciseRow(text, accent){
+  const parts = text.split(/ — | – /);
+  const name = parts[0];
+  const detail = parts[1];
+  return h("div", { style:{ display:"flex", alignItems:"center", gap:"12px" } }, [
+    h("span", { style:{ width:"6px", height:"6px", borderRadius:"99px", background:accent, flexShrink:"0" } }),
+    h("span", { style:{ flex:"1", fontSize:"14.5px", fontWeight:"500", color:"var(--text)" } }, name),
+    detail ? h("span", { style:{ fontSize:"13.5px", fontWeight:"700", color:"var(--text-dim)", flexShrink:"0" } }, detail) : null,
+  ]);
+}
+
+function renderDayDetailView(){
+  const program = currentProgram();
+  const day = program.days.find(d => d.key === state.activeDayKey);
+  const meta = RING_META[day.ring];
+  const done = isDayDone(state.programId, day.key);
+
+  const root = h("div");
+
+  const heroWrap = h("div", {
+    style:{
+      background: `linear-gradient(160deg, ${program.bg2} 0%, var(--bg) 65%)`,
+      padding:"16px 20px 28px", borderBottom:"1px solid var(--card-border)",
+    }
+  });
+
+  const navRow = h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"18px" } }, [
+    h("button", {
+      onclick: () => { state.view = (state.cameFromSchedule ? "schedule" : "today"); render(); },
+      style:{ display:"flex", alignItems:"center", gap:"4px", color:"var(--text-dim)", fontSize:"15px", fontWeight:"600", padding:"6px 0" }
+    }, [Icon("chevron-left", 20), " Tillbaka"]),
+    h("div", { style:{ display:"flex", gap:"4px" } }, [
+      h("button", { onclick: () => navDay(-1), style:{ padding:"8px", color:"var(--text-dim)" } }, [Icon("chevron-left", 18)]),
+      h("button", { onclick: () => navDay(1), style:{ padding:"8px", color:"var(--text-dim)" } }, [Icon("chevron-right", 18)]),
+    ]),
+  ]);
+  heroWrap.appendChild(navRow);
+
+  heroWrap.appendChild(h("div", { style:{ fontSize:"13px", fontWeight:"700", color:meta.color, textTransform:"uppercase", letterSpacing:"0.6px", marginBottom:"6px" } }, `${day.label} · ${meta.label}`));
+  heroWrap.appendChild(h("div", { style:{ fontSize:"28px", fontWeight:"800", lineHeight:"1.2", marginBottom:"14px" } }, day.title));
+  heroWrap.appendChild(h("div", { style:{ display:"flex", gap:"16px", color:"var(--text-dim)", fontSize:"13px", fontWeight:"600", marginBottom:"18px" } }, [
+    h("span", { style:{ display:"flex", alignItems:"center", gap:"5px" } }, [Icon("clock", 14), day.duration]),
+    h("span", { style:{ display:"flex", alignItems:"center", gap:"5px" } }, [Icon("dumbbell", 14), `${day.blocks.length} block`]),
+  ]));
+
+  heroWrap.appendChild(h("button", {
+    onclick: () => { toggleDayDone(state.programId, day.key); render(); },
+    style:{
+      width:"100%", padding:"15px 0", borderRadius:"16px", fontWeight:"700", fontSize:"15px",
+      background: done ? "rgba(255,255,255,0.1)" : meta.color,
+      color: done ? "var(--text)" : "#0B0C0E",
+      display:"flex", alignItems:"center", justifyContent:"center", gap:"8px",
+    }
+  }, [Icon("check", 18), done ? "Markerad som klar" : "Markera som klart"]));
+
+  root.appendChild(heroWrap);
+
+  const body = h("div", { style:{ padding:"20px 20px 40px" } });
+
+  if(day.purpose && day.purpose.length > 0){
+    const purposeCard = h("div", { style:{ background:"var(--card)", border:"1px solid var(--card-border)", borderRadius:"16px", padding:"14px 16px", marginBottom:"20px" } });
+    purposeCard.appendChild(h("div", { style:{ fontSize:"12px", fontWeight:"700", color:"var(--text-dim)", textTransform:"uppercase", letterSpacing:"0.4px", marginBottom:"8px" } }, "Syfte"));
+    const tagsWrap = h("div", { style:{ display:"flex", flexWrap:"wrap", gap:"8px" } });
+    day.purpose.forEach(p => {
+      tagsWrap.appendChild(h("span", { style:{ fontSize:"13px", fontWeight:"600", background:`${meta.color}1A`, color:meta.color, padding:"6px 12px", borderRadius:"10px" } }, p));
+    });
+    purposeCard.appendChild(tagsWrap);
+    body.appendChild(purposeCard);
+  }
+
+  const blocksWrap = h("div", { style:{ display:"flex", flexDirection:"column", gap:"16px" } });
+  day.blocks.forEach(block => {
+    if(block.items.length === 0) return;
+    const card = h("div", { style:{ background:"var(--card)", border:"1px solid var(--card-border)", borderRadius:"18px", padding:"16px 18px" } });
+    card.appendChild(h("div", { style:{ fontSize:"15px", fontWeight:"800", marginBottom:"12px", color:"var(--text)" } }, block.heading));
+    const itemsWrap = h("div", { style:{ display:"flex", flexDirection:"column", gap:"10px" } });
+    block.items.forEach(item => itemsWrap.appendChild(exerciseRow(item, meta.color)));
+    card.appendChild(itemsWrap);
+    blocksWrap.appendChild(card);
+  });
+  body.appendChild(blocksWrap);
+
+  root.appendChild(body);
+  return root;
+}
+
+function navDay(dir){
+  const idx = DAY_ORDER.indexOf(state.activeDayKey);
+  const nextIdx = (idx + dir + 7) % 7;
+  state.activeDayKey = DAY_ORDER[nextIdx];
+  render();
+  window.scrollTo(0,0);
+}
+
+function openDay(key){
+  state.cameFromSchedule = state.view === "schedule";
+  state.activeDayKey = key;
+  state.view = "day";
+  render();
+  window.scrollTo(0,0);
+}
+
+/* ============================================================
+   HISTORY VIEW
+   ============================================================ */
+
+function statCard(label, value, accent, icon){
+  return h("div", { style:{ flex:"1", background:"var(--card)", border:"1px solid var(--card-border)", borderRadius:"16px", padding:"16px" } }, [
+    h("div", { style:{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"10px" } }, [
+      h("span", { style:{ color:accent } }, [Icon(icon, 18)]),
+    ]),
+    h("div", { style:{ fontSize:"28px", fontWeight:"800", lineHeight:"1" } }, String(value)),
+    h("div", { style:{ fontSize:"12px", color:"var(--text-dim)", fontWeight:"600", marginTop:"4px" } }, label),
+  ]);
+}
+
+function renderHistoryView(){
+  const program = currentProgram();
+  const completedForProg = state.completed[state.programId] || {};
+  const weeks = Object.keys(completedForProg).sort().reverse();
+  const totalDays = program.days.length;
+
+  let streak = 0;
+  const now = new Date();
+  for(let i=0;i<52;i++){
+    const d = new Date(now);
+    d.setDate(d.getDate() - i*7);
+    const wk = weekKeyFor(d);
+    const wdata = completedForProg[wk];
+    const doneCount = wdata ? Object.values(wdata).filter(Boolean).length : 0;
+    if(doneCount >= Math.ceil(totalDays*0.7)) streak++;
+    else break;
+  }
+
+  const root = h("div", { style:{ padding:"16px 20px 32px" } });
+  root.appendChild(h("div", { style:{ fontSize:"26px", fontWeight:"800", marginBottom:"4px" } }, "Historik"));
+  root.appendChild(h("div", { style:{ fontSize:"14px", color:"var(--text-dim)", marginBottom:"20px" } }, program.name));
+
+  root.appendChild(h("div", { style:{ display:"flex", gap:"12px", marginBottom:"24px" } }, [
+    statCard("Veckostreak", streak, program.accent, "flame"),
+    statCard("Veckor loggade", weeks.length, program.accent, "calendar"),
+  ]));
+
+  root.appendChild(sectionLabel("Tidigare veckor"));
+
+  if(weeks.length === 0){
+    root.appendChild(emptyCard("Inga avklarade pass ännu. Markera ett pass som klart för att börja bygga din historik."));
+  } else {
+    const list = h("div", { style:{ display:"flex", flexDirection:"column", gap:"10px" } });
+    weeks.forEach(wk => {
+      const wdata = completedForProg[wk];
+      const doneCount = Object.values(wdata).filter(Boolean).length;
+      const card = h("div", { style:{ background:"var(--card)", border:"1px solid var(--card-border)", borderRadius:"16px", padding:"14px 16px" } });
+      card.appendChild(h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"10px" } }, [
+        h("span", { style:{ fontWeight:"700", fontSize:"14px" } }, wk),
+        h("span", { style:{ fontSize:"13px", fontWeight:"700", color:program.accent } }, `${doneCount}/${totalDays} pass`),
+      ]));
+      const bars = h("div", { style:{ display:"flex", gap:"6px" } });
+      program.days.forEach(d => {
+        bars.appendChild(h("div", { title:d.label, style:{ flex:"1", height:"8px", borderRadius:"6px", background: wdata[d.key] ? RING_META[d.ring].color : "rgba(255,255,255,0.08)" } }));
+      });
+      card.appendChild(bars);
+      list.appendChild(card);
+    });
+    root.appendChild(list);
+  }
+
+  return root;
+}
+
+/* ============================================================
+   TAB BAR
+   ============================================================ */
+
+function renderTabBar(){
+  const program = currentProgram();
+  const tabs = [
+    { key:"today", label:"Idag", icon:"flame" },
+    { key:"schedule", label:"Schema", icon:"calendar" },
+    { key:"history", label:"Historik", icon:"trophy" },
+  ];
+  const bar = h("div", {
+    style:{
+      position:"fixed", bottom:"0", left:"0", right:"0", paddingBottom:"var(--safe-bottom)",
+      background:"rgba(20,21,23,0.85)", backdropFilter:"blur(20px)",
+      borderTop:"1px solid rgba(255,255,255,0.06)", display:"flex", justifyContent:"center", zIndex:"40",
+    }
+  });
+  const inner = h("div", { style:{ display:"flex", width:"100%", maxWidth:"560px" } });
+  tabs.forEach(t => {
+    const active = state.view === t.key;
+    inner.appendChild(h("button", {
+      onclick: () => { state.view = t.key; render(); window.scrollTo(0,0); },
+      style:{ flex:"1", display:"flex", flexDirection:"column", alignItems:"center", gap:"4px", padding:"10px 0 8px", color: active ? program.accent : "var(--text-faint)", transition:"color 0.2s" }
+    }, [Icon(t.icon, 22), h("span", { style:{ fontSize:"11px", fontWeight:"600" } }, t.label)]));
+  });
+  bar.appendChild(inner);
+  return bar;
+}
+
+/* ============================================================
+   PROGRAM SWITCH SHEET
+   ============================================================ */
+
+function openProgramSwitch(){
+  const overlay = h("div", { style:{ position:"fixed", inset:"0", zIndex:"60", display:"flex", alignItems:"flex-end", justifyContent:"center" } });
+  const backdrop = h("div", {
+    onclick: () => overlay.remove(),
+    style:{ position:"absolute", inset:"0", background:"rgba(0,0,0,0.55)", animation:"fadeIn 0.2s ease" }
+  });
+  const sheet = h("div", {
+    style:{
+      position:"relative", width:"100%", maxWidth:"560px", background:"#16171A",
+      borderRadius:"24px 24px 0 0", padding:"10px 20px calc(28px + var(--safe-bottom))",
+      animation:"sheetUp 0.25s cubic-bezier(.32,.72,0,1)", border:"1px solid rgba(255,255,255,0.08)", borderBottom:"none",
+    }
+  });
+  sheet.appendChild(h("div", { style:{ width:"36px", height:"5px", background:"rgba(255,255,255,0.2)", borderRadius:"99px", margin:"6px auto 18px" } }));
+  sheet.appendChild(h("div", { style:{ fontSize:"19px", fontWeight:"800", marginBottom:"4px" } }, "Byt program"));
+  sheet.appendChild(h("div", { style:{ fontSize:"13px", color:"var(--text-dim)", marginBottom:"18px" } }, "Dina avklarade pass sparas separat per program."));
+
+  const list = h("div", { style:{ display:"flex", flexDirection:"column", gap:"12px" } });
+  Object.values(PROGRAMS).forEach(p => {
+    const active = p.id === state.programId;
+    const row = h("button", {
+      onclick: () => { setProgramId(p.id); overlay.remove(); render(); },
+      style:{
+        display:"flex", alignItems:"center", gap:"14px", padding:"16px", borderRadius:"18px", textAlign:"left",
+        background: active ? `linear-gradient(135deg, ${p.bg2}, #1C1D1F)` : "var(--card)",
+        border: active ? `1.5px solid ${p.accent}` : "1px solid var(--card-border)",
+      }
+    }, [
+      h("div", { style:{ width:"46px", height:"46px", borderRadius:"14px", background:`${p.accent}22`, display:"flex", alignItems:"center", justifyContent:"center", color:p.accent, flexShrink:"0" } }, [Icon(p.icon, 22)]),
+      h("div", { style:{ flex:"1" } }, [
+        h("div", { style:{ fontWeight:"800", fontSize:"15px" } }, p.name),
+        h("div", { style:{ fontSize:"12.5px", color:"var(--text-dim)", marginTop:"2px" } }, p.subtitle),
+      ]),
+      active ? Icon("check", 18, p.accent) : null,
+    ]);
+    list.appendChild(row);
+  });
+  sheet.appendChild(list);
+
+  overlay.appendChild(backdrop);
+  overlay.appendChild(sheet);
+  document.body.appendChild(overlay);
+}
+
+
+function render(){
+  const root = document.getElementById("root");
+  root.innerHTML = "";
+
+  const container = h("div", {
+    style:{
+      minHeight:"100vh", paddingTop:"var(--safe-top)", paddingBottom:"calc(64px + var(--safe-bottom))",
+      maxWidth:"560px", margin:"0 auto", position:"relative",
+    }
+  });
+
+  let viewEl;
+  if(state.view === "today") viewEl = renderTodayView();
+  else if(state.view === "schedule") viewEl = renderScheduleView();
+  else if(state.view === "history") viewEl = renderHistoryView();
+  else if(state.view === "day") viewEl = renderDayDetailView();
+
+  container.appendChild(viewEl);
+
+  if(state.view !== "day"){
+    container.appendChild(renderTabBar());
+  }
+
+  root.appendChild(container);
+}
+
+render();
+
+</script>
+</body>
+</html>
